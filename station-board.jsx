@@ -1,4 +1,5 @@
 window.StationAssignmentBoard = function StationAssignmentBoard({currentBranch,currentUser,db,getPublicPath,onBack,triggerNotify,Icon,BackButton}) {
+ const branchLabel=window.BranchNames ? window.BranchNames.display(currentBranch) : currentBranch;
  const {useState,useEffect,useRef}=React;
  const {stationColors}=window.StationBoardData;
  const stationTint=color=>{const hex=stationColors(color).background;return '#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*0.09+255*0.91).toString(16).padStart(2,'0')).join('');};
@@ -132,7 +133,7 @@ window.StationAssignmentBoard = function StationAssignmentBoard({currentBranch,c
    };
    const groups=stations.map(s=>{font(25,true);const title=wrap(s.name,252),rows=stationPeople(s.id).map(makePerson);return {title,rows,color:stationTint(s.color),header:Math.max(66,title.length*32+24)};});
    const heights=[];for(let i=0;i<groups.length;i+=3)heights.push(Math.max(180,...groups.slice(i,i+3).map(g=>g.header+28+g.rows.reduce((sum,p)=>sum+p.height+12,0))));
-   font(36,true);const heading=wrap(`${currentBranch}｜崗位安排`,740);
+   font(36,true);const heading=wrap(`${branchLabel}｜崗位安排`,740);
    const boardY=80+heading.length*46+68,boardH=heights.reduce((a,b)=>a+b,0)+Math.max(0,heights.length-1)*16+40;
    font(21);const pending=waiting.flatMap(p=>wrap(`${p.name} · ${periodOf(p)}${labelsFor(p.id).length?' · '+labelsFor(p.id).join('／'):''}`,1080));
    canvas.width=1200;canvas.height=boardY+boardH+126+Math.max(1,pending.length)*30+60;
@@ -168,7 +169,7 @@ window.StationAssignmentBoard = function StationAssignmentBoard({currentBranch,c
    font(21);ctx.fillStyle='#647986';(pending.length?pending:['已全數分派']).forEach((line,i)=>ctx.fillText(line,48,pendingY+58+i*30));
    font(15);ctx.fillStyle='#7c8c95';ctx.fillText('EATJOY OS · 崗位安排',48,canvas.height-28);
    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('encode')),'image/png'));
-   setPreview({url:URL.createObjectURL(blob),file:new File([blob],`崗位安排-${currentBranch}-${date}.png`,{type:'image/png'})});
+   setPreview({url:URL.createObjectURL(blob),file:new File([blob],`崗位安排-${branchLabel}-${date}.png`,{type:'image/png'})});
   }catch(e){triggerNotify('圖片產生失敗，請重試。','error');}finally{setExporting(false);}
  };
  const shareImage=async()=>{try{if(navigator.canShare?.({files:[preview.file]}))await navigator.share({files:[preview.file],title:'崗位安排'});else triggerNotify('此瀏覽器不支援圖片分享，請下載圖片後傳送。','info');}catch(e){if(e.name!=='AbortError')triggerNotify('分享失敗，請改用下載圖片。','error');}};
@@ -207,7 +208,7 @@ window.StationAssignmentBoard = function StationAssignmentBoard({currentBranch,c
    @media(max-width:480px){.sb-stations{gap:4px;padding:4px}.sb-station{padding:0 3px 6px}.sb-heading{margin:0 -3px;padding:2px}.sb-heading{gap:0}.sb-heading button{min-width:24px}.sb-heading .sb-title{font-size:14px;padding:4px 1px}.sb-name{font-size:14px}}
   `}</style>
   <BackButton title="崗位白板" onClick={()=>leave(onBack)}/>
-  <div className="flex flex-wrap items-end gap-3 my-4"><h2 className="font-bold text-lg flex-1 min-w-0 break-words">{currentBranch}</h2>
+  <div className="flex flex-wrap items-end gap-3 my-4"><h2 className="font-bold text-lg flex-1 min-w-0 break-words">{branchLabel}</h2>
    <label className="text-sm">日期<input aria-label="排班日期" type="date" value={date} disabled={saving} onChange={e=>{const v=e.target.value;if(v)leave(()=>setDate(v));}} className="block min-h-[44px] max-w-full border rounded p-2 bg-white"/></label>
    <button title="重新載入" aria-label="重新載入" disabled={saving} onClick={()=>leave(()=>setReload(n=>n+1))} className="min-h-[44px] min-w-[44px] flex justify-center items-center"><Icon name="refresh-cw" size={18}/></button>
   </div>

@@ -1169,8 +1169,9 @@
       
 
     
+    <script src="branch-names.js?v=1"></script>
     <script src="station-board.js?v=4"></script>
-    <script type="text/babel" data-presets="env,react" src="station-board.jsx?v=15"></script>
+    <script type="text/babel" data-presets="env,react" src="station-board.jsx?v=16"></script>
     <script type="text/babel" data-presets="env,react" src="injury-guide.jsx?v=1"></script>
     <script type="text/babel" data-presets="env,react" data-cache="false">
     const { useState, useEffect, useCallback, useMemo, useRef } = React;
@@ -2498,7 +2499,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
         <div className={`glass-panel p-6 rounded-[2.5rem] space-y-4 bg-white shadow-sm border transition-all ${editingId ? 'border-blue-500/30 shadow-blue-500/10' : 'border-slate-100'}`}>
          <div className="flex justify-between items-center mb-2">
            <h3 className="font-black text-slate-800 text-xs flex items-center gap-2 uppercase tracking-widest">
-            {editingId ? <><Icon name="edit" size={16} className="text-blue-500" /> 編輯分店公告</> : <><Icon name="edit" size={16} className="text-brand-red" /> 發佈分店公告 ({currentBranch})</>}
+            {editingId ? <><Icon name="edit" size={16} className="text-blue-500" /> 編輯分店公告</> : <><Icon name="edit" size={16} className="text-brand-red" /> 發佈分店公告 ({window.BranchNames.display(currentBranch)})</>}
            </h3>
            {isSuperAdmin && (
             <label className="flex items-center gap-2 text-[10px] font-bold text-slate-600 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-100 transition-colors">
@@ -2780,7 +2781,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
          <div className="space-y-4">
            <div className="relative">
             <select value={branch} onChange={e => setBranch(e.target.value)} className="w-full input-light p-4 rounded-xl outline-none font-bold text-sm appearance-none text-slate-700 px-5 text-left bg-white">
-              {globalBranches.map(b => <option key={b} value={b}>{b}</option>)}
+              {globalBranches.map(b => <option key={b} value={b}>{window.BranchNames.display(b)}</option>)}
             </select>
             <Icon name="chevron-down" size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-800 pointer-events-none" />
            </div>
@@ -3803,7 +3804,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
         <!DOCTYPE html>
         <html>
         <head>
-         <title>${currentBranch} - ${yearMonthTitle}</title>
+         <title>${window.BranchNames.display(currentBranch)} - ${yearMonthTitle}</title>
          <style>
            @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
            @page { size: landscape; margin: 5mm; }
@@ -3825,7 +3826,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
          </style>
         </head>
         <body>
-         <h1>${currentBranch} - ${yearMonthTitle}</h1>
+         <h1>${window.BranchNames.display(currentBranch)} - ${yearMonthTitle}</h1>
          <table>
            <colgroup>
             <col style="width: 60px;" />
@@ -3924,7 +3925,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
         <div className="p-3 sm:p-4 border-b bg-[rgba(255,255,255,0.8)] backdrop-blur sticky top-[60px] z-40 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
          <div className="flex items-center gap-3 w-full md:w-auto">
            <button onClick={onBack} className="p-2 sm:p-2.5 glass-panel rounded-xl sm:rounded-2xl border border-[#cbd5e1] active:scale-90 transition-all bg-[#ffffff] shadow-sm shrink-0"><Icon name="arrow-left" size={20}/></button>
-           <h2 className="text-lg sm:text-xl font-black text-[#1e293b] tracking-tighter truncate">{currentBranch} <span className="text-brand-red">排班系統</span></h2>
+           <h2 className="text-lg sm:text-xl font-black text-[#1e293b] tracking-tighter truncate">{window.BranchNames.display(currentBranch)} <span className="text-brand-red">排班系統</span></h2>
          </div>
          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
            <button onClick={handleDownloadImage} disabled={isDownloading} className="flex-1 md:flex-none justify-center flex items-center gap-1.5 px-3 py-2 sm:py-2.5 bg-[#3b82f6] text-[#ffffff] rounded-xl active:scale-95 transition-all shadow-sm text-xs sm:text-sm font-bold whitespace-nowrap disabled:opacity-50">
@@ -4168,7 +4169,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
            <div className="mt-6 flex justify-center w-full max-w-6xl">
             <button onClick={() => {
               const link = document.createElement('a');
-              link.download = `${currentBranch}-${currentDate.getFullYear()}年${currentDate.getMonth() + 1}月班表.jpg`;
+              link.download = `${window.BranchNames.display(currentBranch)}-${currentDate.getFullYear()}年${currentDate.getMonth() + 1}月班表.jpg`;
               link.href = previewImage;
               link.click();
             }} className="schedule-preview-download px-8 py-3.5 rounded-2xl font-black shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-all text-sm">
@@ -5881,7 +5882,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
        <div className="glass-panel p-6 rounded-[2.5rem] bg-white border shadow-sm space-y-4">
         <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
          <p className="text-[10px] font-black text-slate-400 uppercase">回報分店</p>
-         <p className="text-lg font-black text-slate-800 mt-1">{currentBranch}</p>
+         <p className="text-lg font-black text-slate-800 mt-1">{window.BranchNames.display(currentBranch)}</p>
         </div>
         <div>
          <p className="text-[10px] font-black text-slate-400 mb-1 uppercase">報廢品項</p>
@@ -6008,7 +6009,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
         <!DOCTYPE html>
         <html>
         <head>
-         <title>${currentBranch} - 員工守則簽署紀錄</title>
+         <title>${window.BranchNames.display(currentBranch)} - 員工守則簽署紀錄</title>
          <style>
            @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
            @page { margin: 12mm; }
@@ -6029,7 +6030,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
         </head>
         <body>
          <div class="print-container">
-           <h1>${currentBranch} - 員工守則與簽署紀錄</h1>
+           <h1>${window.BranchNames.display(currentBranch)} - 員工守則與簽署紀錄</h1>
            <div style="text-align: center; font-weight: bold; margin-bottom: 24px; font-size: 13px; background: #f1f5f9; padding: 10px; border-radius: 8px;">
             員工姓名：<span style="color:#b9121b;">${user?.name || '未登入'}</span> &nbsp;&nbsp;|&nbsp;&nbsp; 
             聯絡電話：<span style="color:#b9121b;">${user?.phone || '無'}</span>
@@ -7356,7 +7357,7 @@ const OrderingSystem = ({ onBack, triggerNotify, globalBranches, currentBranch, 
         const [y, m, d] = orderDate.split('-');
         const dateStr = `${parseInt(m)}/${parseInt(d)}`;
         Object.entries(groupedOrders).forEach(([vendor, items]) => {
-         let text = `${selectedBranch} ${dateStr}${supplementId ? '【追加訂單】' : ''}\n`;
+         let text = `${window.BranchNames.display(selectedBranch)} ${dateStr}${supplementId ? '【追加訂單】' : ''}\n`;
          items.forEach(item => { text += `${item.name} ${item.orderQty}${item.unit}\n`; });
          initialTexts[vendor] = text.trim();
         });
@@ -7459,10 +7460,10 @@ const OrderingSystem = ({ onBack, triggerNotify, globalBranches, currentBranch, 
                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">{isSuperAdmin ? '選擇分店' : '當前分店'}</label>
                {isSuperAdmin ? (
                  <select value={selectedBranch} onChange={e => setSelectedBranch(e.target.value)} className="w-full bg-transparent border-none p-0 text-xl font-black outline-none mt-1 text-brand-red">
-                  {branches.map(b => <option key={b} value={b}>{b}</option>)}
+                  {branches.map(b => <option key={b} value={b}>{window.BranchNames.display(b)}</option>)}
                  </select>
                ) : (
-                 <div className="w-full text-xl font-black mt-1 text-brand-red py-1">{selectedBranch}</div>
+                 <div className="w-full text-xl font-black mt-1 text-brand-red py-1">{window.BranchNames.display(selectedBranch)}</div>
                )}
               </div>
               <div className="px-8 py-5 border-b border-slate-100">
@@ -7501,7 +7502,7 @@ const OrderingSystem = ({ onBack, triggerNotify, globalBranches, currentBranch, 
 
         {view === 'receipt' && (
          <div className="max-w-md mx-auto">
-          <Nav title={`${selectedBranch} - 驗收`} onBackAction={() => { if (!receiptBusy) setView('setup'); }} />
+          <Nav title={`${window.BranchNames.display(selectedBranch)} - 驗收`} onBackAction={() => { if (!receiptBusy) setView('setup'); }} />
           <div className="p-4 space-y-4">
            <label className="block font-bold">進貨日期<input type="date" disabled={receiptBusy} value={receiptDate} onChange={e => setReceiptDate(e.target.value)} className="block w-full min-w-0 p-3 border rounded-lg" /></label>
            {receiptRecords.length > 0 && <label className="block font-bold">驗收訂單<select disabled={receiptBusy} value={String(receiptRecord?.id || '')} onChange={e => setReceiptId(e.target.value)} className="block w-full min-w-0 p-3 border rounded-lg">{receiptRecords.map((record, index) => <option key={record.id} value={String(record.id)}>{record.kind === 'supplement' ? '追加單' : '原訂單'} {index + 1} · {record.timestamp} · {record.receivedAt ? '已驗收' : '待驗收'}</option>)}</select></label>}
@@ -7519,7 +7520,7 @@ const OrderingSystem = ({ onBack, triggerNotify, globalBranches, currentBranch, 
         {/* 2. 區站選擇 */}
         {view === 'zone_select' && (
          <div className="max-w-md mx-auto">
-           <Nav title={`${selectedBranch} - ${supplementId ? '追加訂單' : '區站'}`} onBackAction={() => setView('setup')} />
+           <Nav title={`${window.BranchNames.display(selectedBranch)} - ${supplementId ? '追加訂單' : '區站'}`} onBackAction={() => setView('setup')} />
            <div className="p-6 space-y-6 pb-20 mt-4">
             <div className="grid grid-cols-1 gap-4">
               {currentDb.zones.map((zone) => {
@@ -7656,7 +7657,7 @@ const OrderingSystem = ({ onBack, triggerNotify, globalBranches, currentBranch, 
         {view === 'analytics' && (
          <div className="max-w-md mx-auto">
            <Nav 
-            title={`${selectedBranch} - 數據報表`} 
+            title={`${window.BranchNames.display(selectedBranch)} - 數據報表`} 
             onBackAction={() => {
               if (analyticsZone) {
                setAnalyticsZone(null);
@@ -7811,7 +7812,7 @@ const OrderingSystem = ({ onBack, triggerNotify, globalBranches, currentBranch, 
         {/* 後台管理 */}
         {view === 'admin' && (
          <div className="max-w-md mx-auto">
-           <Nav title={`${selectedBranch} - 管理`} onBackAction={() => setView('setup')} />
+           <Nav title={`${window.BranchNames.display(selectedBranch)} - 管理`} onBackAction={() => setView('setup')} />
            <div className="flex bg-white border-b border-slate-100 px-4 py-3 gap-2 overflow-x-auto no-scrollbar shadow-sm sticky top-[61px] z-50">
             {[
               { id: 'ingredients', label: '食材', icon: 'Layers' }, 
@@ -9077,7 +9078,7 @@ return (
    {/* --- 點擊返回鍵退回到大廳選單，而不是關閉大面板 --- */}
    <button onClick={() => setSelectedActivity(null)} className="p-2 bg-slate-100 rounded-xl active:scale-90 transition-all text-slate-600"><Icon name="chevron-left" /></button>
    <div className="text-center">
-    <span className="block text-[10px] text-brand-red font-black uppercase tracking-widest">{currentBranch} 挑戰區</span>
+    <span className="block text-[10px] text-brand-red font-black uppercase tracking-widest">{window.BranchNames.display(currentBranch)} 挑戰區</span>
     <span className="font-black text-slate-800 text-base">{bossName}</span>
    </div>
    <button onClick={() => setShowLeaderboard(true)} className="p-2 bg-rose-50 text-brand-red rounded-xl active:scale-90 transition-all shadow-sm">
@@ -9094,7 +9095,7 @@ return (
      
      <div className="text-center mb-6">
      <div className="w-16 h-16 bg-rose-50 text-brand-red rounded-full flex items-center justify-center mx-auto mb-3 shadow-inner"><Icon name="flame" size={32} /></div>
-     <h2 className="text-2xl font-black text-slate-800">{currentBranch} 戰力榜</h2>
+     <h2 className="text-2xl font-black text-slate-800">{window.BranchNames.display(currentBranch)} 戰力榜</h2>
      </div>
 
      <div className="flex bg-slate-100 p-1 rounded-xl mb-4">
@@ -9644,7 +9645,7 @@ return (
        </div>
        <div className="bg-amber-50 border border-amber-100 rounded-[1.5rem] p-4 space-y-3">
         <h4 className="font-black text-slate-800 text-xs flex items-center gap-2"><Icon name="users" size={16} className="text-amber-500" /> 月大會</h4>
-        <p className="text-[10px] font-black text-amber-700 leading-relaxed bg-white/70 border border-amber-100 rounded-xl px-3 py-2">月大會網址依分店設定，目前會發布到：{currentBranch}</p>
+        <p className="text-[10px] font-black text-amber-700 leading-relaxed bg-white/70 border border-amber-100 rounded-xl px-3 py-2">月大會網址依分店設定，目前會發布到：{window.BranchNames.display(currentBranch)}</p>
         <div>
          <p className="text-[10px] font-black text-slate-400 mb-1 uppercase">月大會標題</p>
          <input value={assemblyTitle} onChange={e=>setAssemblyTitle(e.target.value)} className="w-full input-light p-4 rounded-xl text-sm font-bold outline-none" placeholder="例如：六月月份月大會" />
@@ -9764,7 +9765,7 @@ return (
            <button onClick={() => toggleBranch(branch)} className="w-full text-left active:scale-[0.99] transition-all">
             <div className="flex items-center justify-between gap-3">
              <div className="min-w-0">
-              <h4 className="font-black text-slate-800 text-sm truncate">{branch}</h4>
+              <h4 className="font-black text-slate-800 text-sm truncate">{window.BranchNames.display(branch)}</h4>
               <p className="text-[10px] text-slate-400 font-black mt-1">{percent}% 完成</p>
              </div>
              <div className="flex items-center gap-2 shrink-0">
@@ -9835,6 +9836,23 @@ return (
      const [signSubCat, setSignSubCat] = useState('廚房規則');
      const [newZoneName, setNewZoneName] = useState('');
      const [newBranchName, setNewBranchName] = useState('');
+     const [renaming, setRenaming] = useState(false);
+     const renameItem = async (kind, id, oldName) => {
+      if (renaming) return;
+      const value = window.prompt(`修改${kind === 'branch' ? '分店' : '區站'}名稱`, oldName);
+      if (value === null || value.trim() === oldName) return;
+      setRenaming(true);
+      try {
+       if (kind === 'branch') {
+        if (!isSuperAdmin) throw new Error('僅最高權限可修改分店');
+        await window.BranchNames.renameBranch(db, db.doc(getPublicPath('system/branches')), id, value);
+       } else {
+        await window.BranchNames.renameZone(db, db.doc(getPublicPath(`config/zones_${currentBranch}`)), id, value);
+       }
+       triggerNotify('名稱已更新', 'success');
+      } catch (error) { triggerNotify(error.message || '改名失敗，請稍後再試', 'error'); }
+      finally { setRenaming(false); }
+     };
      const [expandedSig, setExpandedSig] = useState(null);
      const [activeRoleTab, setActiveRoleTab] = useState(ROLE_OPTIONS[0]);
      const [selectedEmployees, setSelectedEmployees] = useState([]);
@@ -9917,7 +9935,7 @@ return (
               className="bg-transparent border-none text-lg font-black outline-none appearance-none cursor-pointer text-white max-w-[240px] truncate"
             >
               {(isSuperAdmin ? globalBranches : currentUser.branch).map(b => (
-               <option key={b} value={b} className="text-slate-900">{b}</option>
+               <option key={b} value={b} className="text-slate-900">{window.BranchNames.display(b)}</option>
               ))}
             </select>
            </div>
@@ -9949,7 +9967,7 @@ return (
         <div className="space-y-4">
          {tab === 'members' && (
            <div>
-            <h3 className="text-xs text-slate-400 mb-2 pl-2">顯示：{isSuperAdmin ? `${currentBranch} 人員 & 全部分店主管` : `${currentBranch} 店內人員`}（{Math.min(userPageLimit, roleFilteredUsers.length)}/{roleFilteredUsers.length}）</h3>
+            <h3 className="text-xs text-slate-400 mb-2 pl-2">顯示：{isSuperAdmin ? `${window.BranchNames.display(currentBranch)} 人員 & 全部分店主管` : `${window.BranchNames.display(currentBranch)} 店內人員`}（{Math.min(userPageLimit, roleFilteredUsers.length)}/{roleFilteredUsers.length}）</h3>
             <div className="grid grid-cols-2 gap-2 mb-4">
              {ROLE_OPTIONS.map(r => {
               const count = visibleUsers.filter(u => u.normalizedRole === r).length;
@@ -9969,7 +9987,7 @@ return (
              {!!selectedEmployees.length && <button disabled={bulkRoleSaving} onClick={()=>setSelectedEmployees([])} className="min-h-[44px] px-2">取消選取</button>}
             </div>
             {roleFilteredUsers.slice(0, userPageLimit).map(u=>{
-              const displayBranches = Array.isArray(u.branch) ? u.branch.join(', ') : u.branch;
+              const displayBranches = Array.isArray(u.branch) ? u.branch.map(window.BranchNames.display).join(', ') : window.BranchNames.display(u.branch);
               const roleMeta = ROLE_META[u.normalizedRole] || ROLE_META[ROLE_OPTIONS[0]];
               return (
               <div key={u.phone} className="glass-panel p-4 rounded-[2rem] border flex justify-between items-center bg-white mb-2 shadow-sm">
@@ -10072,7 +10090,7 @@ return (
                        disabled={!isSuperAdmin} // 鎖定勾選框
                        className="w-4 h-4 accent-brand-red rounded disabled:grayscale"
                      />
-                     <span className="font-bold text-sm text-slate-700">{b}</span>
+                     <span className="font-bold text-sm text-slate-700">{window.BranchNames.display(b)}</span>
                     </label>
                   ))}
                  </div>
@@ -10104,7 +10122,7 @@ return (
          {tab === 'content' && (
            <div className="space-y-6">
             <div className="glass-panel p-6 rounded-[2.5rem] bg-white border shadow-sm space-y-4">
-              <h3 className="font-black text-slate-800 text-xs flex items-center gap-2 uppercase tracking-widest"><Icon name="megaphone" size={16} className="text-brand-red" />跑馬燈 ({currentBranch})</h3>
+              <h3 className="font-black text-slate-800 text-xs flex items-center gap-2 uppercase tracking-widest"><Icon name="megaphone" size={16} className="text-brand-red" />跑馬燈 ({window.BranchNames.display(currentBranch)})</h3>
               <textarea value={tickerText} onChange={e=>setTickerText(e.target.value)} rows="2" className="w-full input-light p-4 rounded-xl text-sm font-bold outline-none" placeholder="公告文字..." />
               <button onClick={()=>db.doc(getPublicPath(`ticker/branch_${currentBranch}`)).set({ text: tickerText }).then(()=>triggerNotify(`跑馬燈已同步至 ${currentBranch}`,"success"))} className="w-full bg-slate-900 text-white font-black py-3 rounded-xl text-[10px]">更新分店跑馬燈</button>
             </div>
@@ -10171,7 +10189,7 @@ return (
          {tab === 'safety' && (
            <div className="space-y-4">
             <div className="glass-panel p-6 rounded-[2.5rem] bg-white border shadow-sm space-y-4">
-              <h3 className="font-black text-brand-red text-sm flex items-center gap-2"><Icon name="layout-grid" size={18} /> {currentBranch} 區站管理</h3>
+              <h3 className="font-black text-brand-red text-sm flex items-center gap-2"><Icon name="layout-grid" size={18} /> {window.BranchNames.display(currentBranch)} 區站管理</h3>
               <div className="flex gap-3">
                <input placeholder="新區站名稱..." value={newZoneName} onChange={e=>setNewZoneName(e.target.value)} className="flex-1 input-light p-4 rounded-xl text-sm min-w-0" />
                <button onClick={()=>{
@@ -10183,7 +10201,8 @@ return (
               <div className="grid grid-cols-2 gap-2 mt-2">
                {branchZones.map(z => (
                  <div key={z.id} className="bg-slate-50 px-3 py-2 rounded-xl text-xs flex justify-between items-center border">
-                  <span>{z.name}</span>
+                  <span className="min-w-0 flex-1 break-words">{z.name}</span>
+                  <button type="button" title="修改區站名稱" aria-label={`修改區站名稱 ${z.name}`} disabled={renaming} onClick={()=>renameItem('zone', z.id, z.name)} className="shrink-0 w-11 h-11 flex items-center justify-center text-slate-500 disabled:opacity-50"><Icon name="pencil" size={16}/></button>
                   <button onClick={()=>{
                     const newZ = branchZones.filter(bz => bz.id !== z.id);
                     db.doc(getPublicPath(`config/zones_${currentBranch}`)).set({ zones: newZ });
@@ -10195,7 +10214,7 @@ return (
 
             {branchZones.length > 0 && (
               <div className="glass-panel p-6 rounded-[2.5rem] space-y-4 bg-white border text-left">
-               <h3 className="font-black text-brand-red text-sm flex items-center gap-2"><Icon name="camera" size={18} /> {currentBranch} 巡視標準設定</h3>
+               <h3 className="font-black text-brand-red text-sm flex items-center gap-2"><Icon name="camera" size={18} /> {window.BranchNames.display(currentBranch)} 巡視標準設定</h3>
                <select value={selectedZone} onChange={e=>setSelectedZone(e.target.value)} className="w-full input-light p-4 rounded-xl text-sm font-bold outline-none">
                  {branchZones.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
                </select>
@@ -10248,9 +10267,10 @@ return (
             <div className="flex gap-3">
               <input placeholder="新分店名稱..." value={newBranchName} onChange={e=>setNewBranchName(e.target.value)} className="flex-1 input-light p-4 rounded-xl text-sm min-w-0" />
               <button onClick={()=>{
-               if(!newBranchName.trim() || globalBranches.includes(newBranchName)) return;
+               if(!newBranchName.trim()) return;
+               if(globalBranches.some(b => b === newBranchName.trim() || window.BranchNames.display(b) === newBranchName.trim())) { triggerNotify('已有相同名稱的分店', 'error'); return; }
                const newB = [...globalBranches, newBranchName.trim()];
-               db.doc(getPublicPath('system/branches')).set({ list: newB }).then(()=>{
+               db.doc(getPublicPath('system/branches')).set({ list: newB }, { merge: true }).then(()=>{
                  setNewBranchName(''); 
                  triggerNotify("分店新增成功", "success");
                });
@@ -10259,13 +10279,14 @@ return (
             <div className="space-y-2 mt-4">
               {globalBranches.map(b => (
                <div key={b} className="bg-slate-50 p-4 rounded-2xl font-bold flex justify-between items-center border">
-                 <span>{b}</span>
+                 <span className="min-w-0 flex-1 break-words">{window.BranchNames.display(b)}</span>
+                 <button type="button" title="修改分店名稱" aria-label={`修改分店名稱 ${window.BranchNames.display(b)}`} disabled={renaming} onClick={()=>renameItem('branch', b, window.BranchNames.display(b))} className="shrink-0 w-11 h-11 flex items-center justify-center text-slate-500 disabled:opacity-50"><Icon name="pencil" size={16}/></button>
                  {globalBranches.length > 1 && (
                   <button aria-label={`刪除分店 ${b}`} onClick={async ()=>{
                     if (!window.confirm(`確定要從分店清單移除「${b}」嗎？\n按「取消」可保留此分店。`)) return;
                     const newB = globalBranches.filter(i => i !== b);
                     try {
-                      await db.doc(getPublicPath('system/branches')).set({ list: newB });
+                      await db.doc(getPublicPath('system/branches')).set({ list: newB }, { merge: true });
                       if(currentBranch === b) setCurrentBranch(newB[0]);
                       triggerNotify(`已移除分店「${b}」`, 'success');
                     } catch (error) {
@@ -11106,7 +11127,8 @@ return (
         db.doc(getPublicPath('system/branches')).onSnapshot({ includeMetadataChanges: true }, d => {
          if (d.metadata.fromCache) return;
          branchesReceived = true; clearTimeout(branchesTimeout);
-         if (d.exists && Array.isArray(d.data().list) && d.data().list.length) setGlobalBranches(d.data().list);
+         window.BranchNames.set(d.exists ? d.data().names : {});
+         if (d.exists && Array.isArray(d.data().list) && d.data().list.length) setGlobalBranches([...d.data().list]);
          setBranchesReady(true); setBranchesError('');
         }, error => { clearTimeout(branchesTimeout); setBranchesError(`分店資料讀取失敗（${error.code || 'network-error'}），請重新連線。`); }),
         db.collection(getPublicPath('users')).onSnapshot({ includeMetadataChanges: true }, s => {
@@ -11665,7 +11687,7 @@ return (
                     className="bg-transparent border-none text-xl font-black outline-none appearance-none cursor-pointer text-white max-w-[240px] truncate"
                   >
                     {(isSuperAdmin ? globalBranches : currentUser.branch).map(b => (
-                     <option key={b} value={b} className="text-slate-900">{b}</option>
+                     <option key={b} value={b} className="text-slate-900">{window.BranchNames.display(b)}</option>
                     ))}
                   </select>
                  </div>
@@ -11690,7 +11712,7 @@ return (
               
               {/* 最新公告區塊 */}
               <div className="space-y-3">
-               <h3 className="text-lg font-black tracking-tight flex items-center gap-2 mb-2" style={{color:'var(--t1,#1e293b)'}}><Icon name="bell" size={20} className="text-brand-red" /> {currentBranch} 最新公告</h3>
+               <h3 className="text-lg font-black tracking-tight flex items-center gap-2 mb-2" style={{color:'var(--t1,#1e293b)'}}><Icon name="bell" size={20} className="text-brand-red" /> {window.BranchNames.display(currentBranch)} 最新公告</h3>
                {announcements.length > 0 ? announcements.slice(0, 3).map(a => {
                  const isRead = currentUser?.name ? a.readBy?.includes(currentUser.name) : false;
                  return (
@@ -11816,7 +11838,7 @@ return (
             </div>
             <div>
               <span className="font-black text-xl text-slate-800 tracking-tighter leading-none block">EATJOY <span className="text-brand-red">OS</span></span>
-              <span className="text-[9px] text-slate-400 font-bold uppercase">{currentBranch}</span>
+              <span className="text-[9px] text-slate-400 font-bold uppercase">{window.BranchNames.display(currentBranch)}</span>
             </div>
            </div>
            <div className="flex gap-2">
