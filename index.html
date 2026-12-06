@@ -4379,7 +4379,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
               >
                <div className="h-28 sm:h-36 bg-slate-100 relative overflow-hidden flex items-center justify-center">
                  {item.img ? (
-                  <img src={item.img} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt={item.title} />
+                  <img src={item.img} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" style={{objectPosition: activeCat === '排餐' ? '50% 80%' : '50% 50%'}} alt={item.title} />
                  ) : (
                   <Icon name="image" size={28} className="opacity-30 text-slate-400" />
                  )}
