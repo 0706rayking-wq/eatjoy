@@ -112,7 +112,8 @@ module.exports=async function handler(req,res){
   if(!saved.ok)fail('未儲存，請重新載入後再試',409)
   }
   const form=await read(url,key)
-  if(action==='list'||action==='book'){
+  if(action==='toggle'&&!admin)fail()
+  if(action==='list'||action==='book'||action==='toggle'){
     const view=processForm(form.data,{...b,action:'list'},admin,actor)
     // A single versioned calendar prevents simultaneous bookings across branches.
     const calendar=root+'interview2026/'+mac(['slots2027'])
@@ -120,24 +121,49 @@ module.exports=async function handler(req,res){
     const record=await read(calendar,calendarKey)
     const bookings=record.data
     const lookup=p=>bookings[p]?.branch===branch?bookings[p].slot:null
-    const taken=new Set(Object.values(bookings).map(x=>x.slot))
+    const overrides=bookings.settings||{}
+    const people=Object.entries(bookings).filter(([id])=>id!=='settings')
+    const taken=new Map(people.map(([id,item])=>[item.slot,item]))
+    const cells=[]
+    const now=Date.now()
+    if(admin&&action==='list'){
+      // Older reservations store only the branch and phone key.
+      const branches=new Set(people.filter(([,item])=>!item.name).map(([,item])=>item.branch))
+      await Promise.all([...branches].map(async store=>{
+        const source=store===branch?form:await read(root+'interview2026/'+mac(['branch',store]),Buffer.from(mac(['data',store]),'base64url'))
+        for(const [id,item] of people)if(item.branch===store&&!item.name)item.name=source.data['p'+id]?.name||'已預約'
+      }))
+    }
     const available=[]
-    for(const day of ['02','03','04','05','06','07','11']){
-      for(let t=day==='06'?960:600;t<=1280;t+=40){
+    for(let n=2;n<=11;n++){
+      const day=String(n).padStart(2,'0')
+      for(let t=600;t<=1280;t+=40){
         const slot='2027-01-'+day+'T'+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
-        if(!taken.has(slot)&&Date.parse(slot+':00+08:00')>Date.now())available.push(slot)
+        const open=overrides[slot]??(![8,9,10].includes(n)&&(n!==6||t>=960))
+        const past=Date.parse(slot+':00+08:00')<=now
+        const item=taken.get(slot)
+        if(!item&&open&&!past)available.push(slot)
+        if(admin)cells.push({slot,open,past,name:item?.name,branch:item?.branch})
       }
     }
     if(action==='list'){
       for(const row of view.rows)row.slot=lookup(row.phone)
-      return res.json({...view,slot:admin?null:lookup(phone),available})
+      return res.json({...view,slot:admin?null:lookup(phone),available,cells:admin?cells:undefined})
+    }
+    if(action==='toggle'){
+      const cell=cells.find(x=>x.slot===b.slot)
+      if(!cell||cell.past||cell.branch||cell.open!==b.previous)fail('時段不可修改或已更新，請重新確認',409)
+      overrides[b.slot]=!cell.open
+      bookings.settings=overrides
+      await write(calendar,calendarKey,record)
+      return res.json({ok:true})
     }
     if(admin||!view.self||!['已送出','已評核'].includes(view.self.state)&&b.slot!==null)fail()
     const current=bookings[phone]
     if(current&&current.branch!==branch)fail('已在其他分店預約，請回原分店調整',400)
     if((current?.slot||null)!==b.previous)fail('預約已更新，請重新確認',409)
     if(b.slot===null&&current)delete bookings[phone]
-    else if(available.includes(b.slot))bookings[phone]={branch,slot:b.slot}
+    else if(available.includes(b.slot))bookings[phone]={branch,name:actor.name,slot:b.slot}
     else fail('時段已被預約或未開放，請重新選擇',409)
     await write(calendar,calendarKey,record)
   }else{
