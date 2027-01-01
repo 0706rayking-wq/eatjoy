@@ -101,7 +101,7 @@ window.YearInterview=function({branch,user,admin,ticket,bridge,users,auth,BackBu
  <label className="block">面談日期<input type="date" className={input} value={review.date} onChange={e=>setReview({...review,date:e.target.value})}/></label>
  <div className="flex flex-wrap gap-2"><button className={primary} onClick={()=>save('review')}>儲存評核</button><button className={btn} onClick={()=>run(()=>printForms([{...selected,review}]))}>列印面談單</button><button className={btn} onClick={()=>save('return')}>退回修改</button></div>
  </>:<>
- {!admin&&<details open={!manager} className="space-y-3"><summary className="cursor-pointer">我的自我回顧 · {data.self?.state||'尚未填寫'}</summary>
+ {!admin&&<details open className="space-y-3"><summary className="cursor-pointer">我的自我回顧 · {data.self?.state||'尚未填寫'}</summary>
  {questions.map((q,i)=>area((i+1)+'. '+q+(i<2?'（必填）':'（選填）'),answers[i],v=>setAnswers(answers.map((x,j)=>i===j?v:x)),locked))}
  {!locked&&<div className="flex gap-3"><button className={btn} onClick={()=>save('draft')}>暫存草稿</button><button className={primary} disabled={!answers[0].trim()||!answers[1].trim()} onClick={()=>save('submit')}>送出並鎖定</button></div>}</details>}
 
