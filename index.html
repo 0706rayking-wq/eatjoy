@@ -1,7 +1,7 @@
 ﻿<!DOCTYPE html>
 <html lang="zh-TW" style="overflow-x:hidden;">
 <head>
-  <script src="kitchen-account-bridge.js"></script>
+  <script src="kitchen-account-bridge.js?v=2"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>饗麻饗辣廚房OS</title>
@@ -11812,7 +11812,7 @@ return (
         case 'benefit-eval': return <ListDetailPage onBack={()=>setCurrentPage('onboarding')} title="考核標準" list={benefitsData?.evaluation} />;
         case 'benefit-wel': return <ListDetailPage onBack={()=>setCurrentPage('onboarding')} title="福利項目" list={benefitsData?.welfare} />;
         case 'ingredients': return <IngredientManagementPage onBack={()=>setCurrentPage('home')} goInterview={isSuperAdmin || /^(內場|外場|點心坊)正職人員$|^(內場|外場)主管$/.test(currentUser?.role) ? ()=>setCurrentPage('interview') : null} goSpecs={()=>setCurrentPage('ingredient-specs')} goWaste={()=>setCurrentPage('ingredient-waste')} goPeople={()=>setCurrentPage('people-management')} goPromotion={()=>setCurrentPage('promotion-path')} goDishCards={()=>setCurrentPage('dish-card-generator')} goStations={()=>setCurrentPage('station-board')} goInjury={()=>setCurrentPage('injury-guide')} canManage={canAccessBusinessManagement} />;
-        case 'interview': return <window.YearInterview key={JSON.stringify([currentBranch,currentUser?.phone,currentUser?.role,isSuperAdmin])} user={currentUser} admin={isSuperAdmin} users={users} branch={currentBranch} ticket={sessionStorageSafe.getItem('k_login_ticket')} bridge={window.EatjoyAccountBridge?.active ? sessionStorageSafe.getItem('eatjoy.littlebite.session.v1') : null} auth={auth} BackButton={BackButton} onBack={()=>setCurrentPage('ingredients')} />;
+        case 'interview': return <window.YearInterview key={JSON.stringify([currentBranch,currentUser?.phone,currentUser?.role,isSuperAdmin])} user={currentUser} admin={isSuperAdmin} users={users} branch={currentBranch} ticket={sessionStorageSafe.getItem('k_login_ticket')} bridge={window.EatjoyAccountBridge?.getSession?.()} auth={auth} BackButton={BackButton} onBack={()=>setCurrentPage('ingredients')} />;
         case 'injury-guide': return <window.InjuryGuide onBack={()=>setCurrentPage('ingredients')} BackButton={BackButton} />;
         case 'station-board': return canAccessBusinessManagement ? <window.StationAssignmentBoard key={currentBranch} currentBranch={currentBranch} currentUser={currentUser} db={db} getPublicPath={getPublicPath} onBack={()=>setCurrentPage('ingredients')} triggerNotify={triggerNotify} Icon={Icon} BackButton={BackButton} /> : <BackButton title="返回經營管理" onClick={()=>setCurrentPage('ingredients')} />;
         case 'ingredient-specs': return <IngredientSpecsPage onBack={()=>setCurrentPage('ingredients')} items={ingredientData?.specs || []} />;

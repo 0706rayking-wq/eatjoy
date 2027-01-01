@@ -7,6 +7,10 @@ const docs={}
 Date.now=()=>Date.parse('2027-01-01T10:00:00+08:00')
 let version=0
 global.fetch=async(url,opt)=>{
+ if(url.endsWith('/kitchenBridge')){
+   const {session,action}=JSON.parse(opt.body)
+   return action==='validate'&&session==='mock-session'?Response.json({account:people[1]}):new Response(null,{status:401})
+ }
  const key=url.split('?')[0]
  const u=people.find(p=>key.endsWith('/users/'+p.phone))
  if(u)return Response.json({fields:{...Object.fromEntries(Object.entries({...u,status:'approved',branch:'A'}).map(([k,v])=>[k,{stringValue:v}]))}})
@@ -68,6 +72,11 @@ async function call(i,action,body={},expected=200){
  assert.equal((await call(0,'list')).available.length,117)
  assert.equal((await call(-1,'list')).rows.length,3)
  assert.equal((await call(3,'list')).rows.length,1)
+ const linked={ticket:null,bridge:'mock-session'}
+ assert.equal((await call(1,'list',linked)).rows.length,1)
+ await call(1,'list',{...linked,branch:'B'},403)
+ await call(2,'list',linked,403)
+ await call(1,'list',{...linked,bridge:'expired'},403)
  assert.equal((await call(2,'list')).rows.length,0)
  await call(1,'list',{branch:'B'},403)
  await call(2,'return',{user:people[0],rev:2},403)

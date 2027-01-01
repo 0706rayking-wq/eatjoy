@@ -22,6 +22,6 @@
   listener=verify;window.addEventListener('focus',verify);document.addEventListener('visibilitychange',verify);verify();
   return()=>{disposed=true;window.removeEventListener('focus',verify);document.removeEventListener('visibilitychange',verify);};
  }
- window.EatjoyAccountBridge={active,registration,attach,stop,refresh:()=>listener?.()};
+ window.EatjoyAccountBridge={active,registration,attach,stop,getSession:()=>stopped?null:session||null,refresh:()=>listener?.()};
  if(active)document.addEventListener('DOMContentLoaded',()=>overlay('正在載入廚務系統…'),{once:true});
 })();
