@@ -89,6 +89,7 @@ module.exports=async function handler(req,res){
   }
   const url=root+'interview2026/'+mac(['branch',branch])
   const key=Buffer.from(mac(['data',branch]),'base64url')
+  async function read(url,key){
   const r=await fetch(url,{headers})
   if(!r.ok&&r.status!==404)fail('面談儲存服務無法連線',503)
   const doc=r.ok?await r.json():null
@@ -99,14 +100,50 @@ module.exports=async function handler(req,res){
     d.setAuthTag(raw.subarray(12,28))
     data=JSON.parse(Buffer.concat([d.update(raw.subarray(28)),d.final()]).toString())
   }
-  const result=processForm(data,b,admin,actor)
-  if(result)return res.json(result)
+  return {data,doc}
+  }
+  async function write(url,key,{doc,data}){
+
   const iv=crypto.randomBytes(12), c=crypto.createCipheriv('aes-256-gcm',key,iv)
   const body=Buffer.concat([c.update(JSON.stringify(data)),c.final()])
   const payload=Buffer.concat([iv,c.getAuthTag(),body]).toString('base64')
   const condition=doc?'updateTime='+encodeURIComponent(doc.updateTime):'exists=false'
   const saved=await fetch(url+'?currentDocument.'+condition,{method:'PATCH',headers,body:JSON.stringify({fields:{payload:{stringValue:payload}}})})
   if(!saved.ok)fail('未儲存，請重新載入後再試',409)
+  }
+  const form=await read(url,key)
+  if(action==='list'||action==='book'){
+    const view=processForm(form.data,{...b,action:'list'},admin,actor)
+    // A single versioned calendar prevents simultaneous bookings across branches.
+    const calendar=root+'interview2026/'+mac(['slots2027'])
+    const calendarKey=Buffer.from(mac(['calendar-key2027']),'base64url')
+    const record=await read(calendar,calendarKey)
+    const bookings=record.data
+    const lookup=p=>bookings[p]?.branch===branch?bookings[p].slot:null
+    const taken=new Set(Object.values(bookings).map(x=>x.slot))
+    const available=[]
+    for(const day of ['02','03','04','05','06','07','11']){
+      for(let t=day==='06'?960:600;t<=1280;t+=40){
+        const slot='2027-01-'+day+'T'+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+        if(!taken.has(slot)&&Date.parse(slot+':00+08:00')>Date.now())available.push(slot)
+      }
+    }
+    if(action==='list'){
+      for(const row of view.rows)row.slot=lookup(row.phone)
+      return res.json({...view,slot:admin?null:lookup(phone),available})
+    }
+    if(admin||!view.self||!['已送出','已評核'].includes(view.self.state)&&b.slot!==null)fail()
+    const current=bookings[phone]
+    if(current&&current.branch!==branch)fail('已在其他分店預約，請回原分店調整',400)
+    if((current?.slot||null)!==b.previous)fail('預約已更新，請重新確認',409)
+    if(b.slot===null&&current)delete bookings[phone]
+    else if(available.includes(b.slot))bookings[phone]={branch,slot:b.slot}
+    else fail('時段已被預約或未開放，請重新選擇',409)
+    await write(calendar,calendarKey,record)
+  }else{
+    processForm(form.data,b,admin,actor)
+    await write(url,key,form)
+  }
   res.json({ok:true})
  }catch(e){res.status(e.status||500).json({error:e.status?e.message:'面談服務暫時無法使用'})}
 }

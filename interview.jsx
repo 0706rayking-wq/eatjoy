@@ -46,8 +46,32 @@ window.YearInterview=function({branch,user,admin,ticket,bridge,users,auth,BackBu
  const [data,setData]=useState(null),[message,msg]=useState(''),[busy,setBusy]=useState(false)
  const [answers,setAnswers]=useState(['','','','']),[selected,select]=useState(null),[review,setReview]=useState(empty)
  const [filter,filterBy]=useState('全部')
+ const [group,setGroup]=useState(null),[day,setDay]=useState(''),[changing,change]=useState(false)
+ const panel=React.useRef(null)
+ const groups=[[],[]]
+
+ const slots=data?.available||[]
+ const days=[...new Set(slots.map(s=>s.slice(0,10)))]
+ const date=days.includes(day)?day:days[0]
+ function time(s){
+   const end=Number(s.slice(11,13))*60+Number(s.slice(14))+30
+   return s.slice(11)+'–'+Math.floor(end/60)+':'+String(end%60).padStart(2,'0')
+ }
+ const when=s=>s.slice(5,10).replace('-','/')+' '+time(s)
+ function book(slot){
+   if(!confirm(slot?'確認'+(data.slot?'改期至':'預約 ')+when(slot)+'？':'取消 '+when(data.slot)+' 的面談預約？'))return
+   run(async()=>{
+     try{await api('book',{slot,previous:data.slot||null})}
+     catch(e){await load(false);throw e}
+     change(false);await load(false);msg(slot?'已預約 '+when(slot):'已取消預約')
+   })
+ }
  const manager=admin||user?.role?.endsWith('主管')
  const staff=users.filter(u=>u.status==='approved'&&[].concat(u.branch).includes(branch)&&/^(內場|外場|點心坊)正職人員$|^(內場|外場)主管$/.test(u.role)&&(admin||u.role===user?.role?.slice(0,2)+'正職人員'))
+ if(manager)for(const u of staff){
+   const row=data?.rows.find(r=>r.phone===u.phone)
+   groups[row?0:1].push(row||u)
+ }
  async function api(action,body={}){
    const token=await auth.currentUser.getIdToken()
    const res=await fetch('/api/interview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,branch,phone:user?.phone,ticket,bridge,...body})})
@@ -80,6 +104,7 @@ window.YearInterview=function({branch,user,admin,ticket,bridge,users,auth,BackBu
      if(selected)await api(action,{user:selected,review,rev:selected.rev})
      else await api(action,{answers,rev:data.self?.rev||0})
      await load(!selected);msg(({draft:'草稿已儲存',submit:'已送出並鎖定',return:'已退回',review:'評核已儲存'})[action])
+     if(action==='submit')requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'start'}))
    })
  }
  return <div className="p-4 space-y-4 text-left">
@@ -92,6 +117,7 @@ window.YearInterview=function({branch,user,admin,ticket,bridge,users,auth,BackBu
 
  <button className={btn} onClick={()=>select(null)}>返回名單</button>
  <h2>{selected.name} · {selected.role}</h2>
+ {selected.slot&&<p>預約面談：{when(selected.slot)}</p>}
  {questions.map((q,i)=><div key={q} className="text-sm">{q}<p className="font-normal whitespace-pre-wrap break-all">{selected.answers[i]||'未填'}</p></div>)}
  <h3 className="border-t pt-3">主管工作評核（選填）</h3>
  {metrics.map((m,i)=><label key={m} className="flex items-center justify-between">{m}<select className="p-2 border rounded-lg bg-white text-slate-900" value={review.ratings[i]} onChange={e=>setReview({...review,ratings:review.ratings.map((x,j)=>i===j?+e.target.value:x)})}>{['未評核','優良','良好','普通','待改善'].map((x,j)=><option key={x} value={j}>{x}</option>)}</select></label>)}
@@ -101,13 +127,25 @@ window.YearInterview=function({branch,user,admin,ticket,bridge,users,auth,BackBu
  <label className="block">面談日期<input type="date" className={input} value={review.date} onChange={e=>setReview({...review,date:e.target.value})}/></label>
  <div className="flex flex-wrap gap-2"><button className={primary} onClick={()=>save('review')}>儲存評核</button><button className={btn} onClick={()=>run(()=>printForms([{...selected,review}]))}>列印面談單</button><button className={btn} onClick={()=>save('return')}>退回修改</button></div>
  </>:<>
+ {manager&&<section className="space-y-2">
+ <div className="grid grid-cols-2 gap-2">{['已填寫','尚未填寫'].map((label,i)=><button key={i} aria-expanded={group===i} className={(group===i?primary:btn)+' text-left'} onClick={()=>setGroup(group===i?null:i)}>{label}<span className="block text-2xl">{groups[i].length} 人</span></button>)}</div>
+ <p className="text-xs">以送出為準，草稿及退回待修改不計入已填寫。</p>
+ {group!==null&&(groups[group].length?groups[group].map(u=>group===0?<button key={u.phone} className={btn+' w-full text-left'} onClick={()=>{select(u);setReview(u.review||empty());msg('')}}>{u.name} · {u.role}<span className="block text-xs">{u.slot?when(u.slot):'尚未預約'}</span></button>:<p key={u.phone}>{u.name} · {u.role}</p>):<p>無人員</p>)}
+ </section>}
+ {!admin&&(locked||data.slot)&&<section ref={panel} className="space-y-3 border-y py-4 scroll-mt-28">
+ <h3>預約面談 · 2027 年 1 月</h3>
+ {data.slot&&<><p>已預約 {when(data.slot)}</p><div className="flex gap-2">{locked&&<button className={btn} onClick={()=>change(!changing)}>{changing?'收起':'改期'}</button>}<button className={btn} onClick={()=>book(null)}>取消預約</button></div></>}
+ {locked&&(!data.slot||changing)&&<><div className="flex justify-between items-center text-sm">台灣時間 · 每次 30 分鐘<button className={btn} onClick={()=>run(()=>load(false))}>更新時段</button></div>
+ {date?<><select aria-label="面談日期" className={input} value={date} onChange={e=>setDay(e.target.value)}>{days.map(d=><option key={d} value={d}>{d.replaceAll('-','/')}（週{'日一二三四五六'[new Date(d).getUTCDay()]}）</option>)}</select>
+ <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{slots.filter(s=>s.startsWith(date)).map(s=><button key={s} className={btn} onClick={()=>book(s)}>{time(s)}</button>)}</div></>:<p>目前沒有可預約時段</p>}</>}
+ </section>}
  {!admin&&<details open className="space-y-3"><summary className="cursor-pointer">我的自我回顧 · {data.self?.state||'尚未填寫'}</summary>
  {questions.map((q,i)=>area((i+1)+'. '+q+(i<2?'（必填）':'（選填）'),answers[i],v=>setAnswers(answers.map((x,j)=>i===j?v:x)),locked))}
  {!locked&&<div className="flex gap-3"><button className={btn} onClick={()=>save('draft')}>暫存草稿</button><button className={primary} disabled={!answers[0].trim()||!answers[1].trim()} onClick={()=>save('submit')}>送出並鎖定</button></div>}</details>}
 
  {manager&&<><div className="flex gap-2 flex-wrap items-center"><select className={btn+' bg-white text-slate-900'} value={filter} onChange={e=>filterBy(e.target.value)}>{['全部','已送出','已評核','未送出'].map(x=><option key={x}>{x}</option>)}</select>
  <button className={btn} disabled={!rows.length} onClick={()=>run(()=>printForms(rows))}>列印 {rows.length} 份</button><button className={btn} onClick={()=>run(()=>load(false))}>重新整理</button></div>
- {filter==='未送出'?staff.filter(u=>!data.rows.some(r=>r.phone===u.phone)).map(u=><p key={u.phone}>{u.name} · {u.role}</p>):rows.length?rows.map(r=><button className={btn+' w-full text-left'} key={r.phone} onClick={()=>{select(r);setReview(r.review||empty());msg('')}}>{r.name} · {r.role} <span className="float-right">{r.state} ›</span></button>):<p>目前沒有符合的面談單</p>}</>}
+ {filter==='未送出'?staff.filter(u=>!data.rows.some(r=>r.phone===u.phone)).map(u=><p key={u.phone}>{u.name} · {u.role}</p>):rows.length?rows.map(r=><button className={btn+' w-full text-left'} key={r.phone} onClick={()=>{select(r);setReview(r.review||empty());msg('')}}>{r.name} · {r.role} <span className="float-right">{r.state} ›</span>{r.slot&&<span className="block">{when(r.slot)}</span>}</button>):<p>目前沒有符合的面談單</p>}</>}
 
  </>}
  </fieldset></div>
