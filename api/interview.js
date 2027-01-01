@@ -1,10 +1,20 @@
 const crypto = require('node:crypto')
 const root = 'https://firestore.googleapis.com/v1/projects/nangangeatjoycook/databases/(default)/documents/artifacts/kitchen-v16/public/data/'
-const fail = (msg='無權操作或面談碼不正確',status=403)=>{throw Object.assign(new Error(msg),{status})}
+const fail = (msg='無權操作或登入已失效，請重新登入廚務系統',status=403)=>{throw Object.assign(new Error(msg),{status})}
 const mac = data=>crypto.createHmac('sha256',process.env.INTERVIEW_2026_KEY).update(JSON.stringify(data)).digest('base64url')
 const same = (a,b)=>typeof a==='string' && crypto.timingSafeEqual(Buffer.from(mac(a)),Buffer.from(mac(b)))
 const valid = u=>u && /^09\d{8}$/.test(u.phone) && typeof u.name==='string' && u.name && /^(內場|外場|點心坊)正職人員$|^(內場|外場)主管$/.test(u.role)
-const code = (branch,u)=>mac(['access',branch,u.phone,u.name,u.role]).slice(0,16)
+function session(subject){
+ const payload=Buffer.from(JSON.stringify([subject,Date.now()+12*3600000])).toString('base64url')
+ return payload+'.'+mac(['login',payload])
+}
+function identity(ticket){
+ const [payload,sig]=String(ticket||'').split('.')
+ if(!payload||!same(sig,mac(['login',payload])))fail()
+ const [subject,expires]=JSON.parse(Buffer.from(payload,'base64url'))
+ if(Date.now()>=expires)fail()
+ return subject
+}
 const mayReview = (admin,actor,target)=>admin || (actor.role.endsWith('主管') && actor.phone!==target.phone && target.role===actor.role.slice(0,2)+'正職人員')
 const strings = (a,n,max)=> {
  if(!Array.isArray(a)||a.length!==n||a.some(x=>typeof x!=='string'||x.length>max))fail('請檢查填寫內容',400)
@@ -21,7 +31,7 @@ function processForm(data,b,admin,actor){
    const self=mine?{answers:mine.answers,rev:mine.rev,state:mine.state}:null
    return {self,rows}
  }
- if(action==='issue'&&admin&&valid(b.user))return {code:code(branch,b.user)}
+
  const personal=['draft','submit'].includes(action)
  const target=personal?actor:b.user
  if(!valid(target))fail()
@@ -48,10 +58,23 @@ module.exports=async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
  try{
   const b=req.body||{}
-  const {branch,pass,phone}=b
-  if(req.method!=='POST'||!process.env.INTERVIEW_ADMIN_CODE||!process.env.INTERVIEW_2026_KEY||typeof branch!=='string'||!branch||branch.length>100||!pass||!req.headers.authorization?.startsWith('Bearer '))fail()
+  const {branch,phone,action}=b
+  if(req.method!=='POST'||!process.env.INTERVIEW_2026_KEY||typeof branch!=='string'||!branch||branch.length>100||!req.headers.authorization?.startsWith('Bearer '))fail()
   const headers={Authorization:req.headers.authorization,'Content-Type':'application/json'}
-  const admin=same(pass,process.env.INTERVIEW_ADMIN_CODE)
+  if(action==='adminLogin'){
+    if(!process.env.KITCHEN_ADMIN_DIGEST||typeof b.password!=='string'||!same(crypto.createHash('sha256').update(b.password.toLowerCase()).digest('hex'),process.env.KITCHEN_ADMIN_DIGEST))fail('驗證碼錯誤')
+    return res.json({ticket:session('admin')})
+  }
+  const login=action==='login'
+  let subject
+  if(b.bridge){
+    const result=await fetch('https://asia-east1-littlebite-manager.cloudfunctions.net/kitchenBridge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'validate',session:b.bridge})})
+    if(!result.ok)fail()
+    subject=(await result.json()).account?.phone
+    if(!/^09\d{8}$/.test(subject))fail()
+  }else subject=login?phone:identity(b.ticket)
+  const admin=!login&&subject==='admin'
+  if(!admin&&subject!==phone)fail()
   let actor=null
   if(!admin){
     if(!/^09\d{8}$/.test(phone))fail()
@@ -60,7 +83,9 @@ module.exports=async function handler(req,res){
     const f=(await response.json()).fields
     const branches=f.branch?.arrayValue?.values?.map(v=>v.stringValue)||[f.branch?.stringValue]
     actor={phone,name:f.name?.stringValue,role:f.role?.stringValue}
-    if(!valid(actor)||f.status?.stringValue!=='approved'||!branches.includes(branch)||!same(pass,code(branch,actor)))fail()
+    if(f.status?.stringValue!=='approved'||!branches.includes(branch))fail()
+    if(login)return res.json({ticket:session(phone)})
+    if(!valid(actor))fail()
   }
   const url=root+'interview2026/'+mac(['branch',branch])
   const key=Buffer.from(mac(['data',branch]),'base64url')

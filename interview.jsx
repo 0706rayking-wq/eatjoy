@@ -41,16 +41,16 @@ async function printForms(rows){
  }
  w.focus();w.print()
 }
-window.YearInterview=function({branch,user,admin,users,auth,BackButton,onBack}){
+window.YearInterview=function({branch,user,admin,ticket,bridge,users,auth,BackButton,onBack}){
  const {useState}=React
- const [pass,setPass]=useState(''),[data,setData]=useState(null),[message,msg]=useState(''),[busy,setBusy]=useState(false)
+ const [data,setData]=useState(null),[message,msg]=useState(''),[busy,setBusy]=useState(false)
  const [answers,setAnswers]=useState(['','','','']),[selected,select]=useState(null),[review,setReview]=useState(empty)
- const [filter,filterBy]=useState('全部'),[issued,issue]=useState('')
+ const [filter,filterBy]=useState('全部')
  const manager=admin||user?.role?.endsWith('主管')
  const staff=users.filter(u=>u.status==='approved'&&[].concat(u.branch).includes(branch)&&/^(內場|外場|點心坊)正職人員$|^(內場|外場)主管$/.test(u.role)&&(admin||u.role===user?.role?.slice(0,2)+'正職人員'))
  async function api(action,body={}){
    const token=await auth.currentUser.getIdToken()
-   const res=await fetch('/api/interview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,branch,phone:user?.phone,pass,...body})})
+   const res=await fetch('/api/interview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,branch,phone:user?.phone,ticket,bridge,...body})})
    const json=await res.json()
    if(!res.ok)throw Error(json.error||'請重新登入')
    return json
@@ -66,6 +66,7 @@ window.YearInterview=function({branch,user,admin,users,auth,BackButton,onBack}){
    if(reset)setAnswers(d.self?.answers||['','','',''])
    select(null)
  }
+ React.useEffect(()=>{run(()=>load())},[ticket,bridge])
  const locked=['已送出','已評核'].includes(data?.self?.state)
  const rows=(data?.rows||[]).filter(r=>filter==='全部'||r.state===filter)
  const btn='border rounded-lg px-3 py-2 text-sm font-bold disabled:opacity-50'
@@ -86,9 +87,9 @@ window.YearInterview=function({branch,user,admin,users,auth,BackButton,onBack}){
  <p>{window.BranchNames.display(branch)} · {admin?'最高權限':user.name+' / '+user.role}</p>
  {message&&<p className="sticky top-16 bg-white text-red-700 p-3 border rounded-lg z-10" role="status">{message}</p>}
  <fieldset disabled={busy} className="space-y-4 min-w-0">
- {!data?<form className="space-y-3" onSubmit={e=>{e.preventDefault();run(()=>load())}}>
- <label>{admin?'面談管理碼':'個人面談碼（請向最高權限領取）'}<input required className={input} type="password" autoComplete="off" value={pass} onChange={e=>setPass(e.target.value.trim())}/></label>
- <button className={primary}>{busy?'驗證中…':'進入面談'}</button></form>:selected?<>
+ {!data?<div>{busy?'正在載入面談單…':<button className={btn} onClick={()=>run(()=>load())}>重新載入</button>}</div>:selected?<>
+
+
  <button className={btn} onClick={()=>select(null)}>返回名單</button>
  <h2>{selected.name} · {selected.role}</h2>
  {questions.map((q,i)=><div key={q} className="text-sm">{q}<p className="font-normal whitespace-pre-wrap break-all">{selected.answers[i]||'未填'}</p></div>)}
@@ -103,11 +104,11 @@ window.YearInterview=function({branch,user,admin,users,auth,BackButton,onBack}){
  {!admin&&<details open={!manager} className="space-y-3"><summary className="cursor-pointer">我的自我回顧 · {data.self?.state||'尚未填寫'}</summary>
  {questions.map((q,i)=>area((i+1)+'. '+q+(i<2?'（必填）':'（選填）'),answers[i],v=>setAnswers(answers.map((x,j)=>i===j?v:x)),locked))}
  {!locked&&<div className="flex gap-3"><button className={btn} onClick={()=>save('draft')}>暫存草稿</button><button className={primary} disabled={!answers[0].trim()||!answers[1].trim()} onClick={()=>save('submit')}>送出並鎖定</button></div>}</details>}
- {admin&&<details><summary>個人面談碼</summary><select className={input} value="" onChange={e=>{const u=staff[e.target.value];issue('');if(u)run(async()=>issue(u.name+'：'+(await api('issue',{user:{phone:u.phone,role:u.role,name:u.name}})).code))}}><option value="">選擇領取人</option>{staff.map((u,i)=><option key={u.phone} value={i}>{u.name} · {u.role} · {u.phone.slice(-4)}</option>)}</select><p className="select-text py-2">{issued}</p></details>}
+
  {manager&&<><div className="flex gap-2 flex-wrap items-center"><select className={btn+' bg-white text-slate-900'} value={filter} onChange={e=>filterBy(e.target.value)}>{['全部','已送出','已評核','未送出'].map(x=><option key={x}>{x}</option>)}</select>
  <button className={btn} disabled={!rows.length} onClick={()=>run(()=>printForms(rows))}>列印 {rows.length} 份</button><button className={btn} onClick={()=>run(()=>load(false))}>重新整理</button></div>
- {filter==='未送出'?staff.filter(u=>!data.rows.some(r=>r.phone===u.phone)).map(u=><p key={u.phone}>{u.name} · {u.role}</p>):rows.length?rows.map(r=><button className={btn+' w-full text-left'} key={r.phone} onClick={()=>{select(r);setReview(r.review||empty());issue('');msg('')}}>{r.name} · {r.role} <span className="float-right">{r.state} ›</span></button>):<p>目前沒有符合的面談單</p>}</>}
- <button className={btn} onClick={()=>{setPass('');setData(null);issue('');msg('')}}>鎖定面談頁</button>
+ {filter==='未送出'?staff.filter(u=>!data.rows.some(r=>r.phone===u.phone)).map(u=><p key={u.phone}>{u.name} · {u.role}</p>):rows.length?rows.map(r=><button className={btn+' w-full text-left'} key={r.phone} onClick={()=>{select(r);setReview(r.review||empty());msg('')}}>{r.name} · {r.role} <span className="float-right">{r.state} ›</span></button>):<p>目前沒有符合的面談單</p>}</>}
+
  </>}
  </fieldset></div>
 }

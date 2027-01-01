@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const handler=require('../api/interview')
-process.env.INTERVIEW_ADMIN_CODE='test-admin'
+process.env.KITCHEN_ADMIN_DIGEST=require('node:crypto').createHash('sha256').update('test-admin').digest('hex')
 process.env.INTERVIEW_2026_KEY='test-key'
 const people=['內場正職人員','內場主管','外場主管','內場主管','內場計時人員','點心坊正職人員'].map((role,i)=>({name:'測試'+i,role,phone:'090000000'+i}))
 const docs={}
@@ -17,13 +17,18 @@ global.fetch=async(url,opt)=>{
 const codes=[]
 async function call(i,action,body={},expected=200){
  let status=200,result
- await handler({method:'POST',headers:{authorization:'Bearer test'},body:{branch:'A',action,phone:people[i]?.phone,pass:i===-1?'test-admin':codes[i],...body}},
+ await handler({method:'POST',headers:{authorization:'Bearer test'},body:{branch:'A',action,phone:people[i]?.phone,ticket:codes[i],...body}},
  {setHeader(){},status(v){status=v;return this},json(x){result=x}})
  assert.equal(status,expected,JSON.stringify(result))
  return result
 }
 ;(async()=>{
- for(let i=0;i<people.length;i++)codes[i]=(await call(-1,'issue',{user:people[i]},i===4?403:200)).code
+ await call(-1,'adminLogin',{password:'wrong'},403)
+ codes[-1]=(await call(-1,'adminLogin',{password:'test-admin'})).ticket
+ for(let i=0;i<people.length;i++)codes[i]=(await call(i,'login')).ticket
+ await call(0,'list',{ticket:codes[1]},403)
+ await call(4,'list',{},403)
+ await call(0,'list',{ticket:'fake',admin:true},403)
  const form={answers:['一','二','',''],rev:0}
  await call(0,'submit',{...form,answers:['一','','','']},400)
  await call(0,'draft',form)

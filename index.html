@@ -1173,7 +1173,7 @@
     <script src="station-board.js?v=4"></script>
     <script type="text/babel" data-presets="env,react" src="station-board.jsx?v=16"></script>
     <script type="text/babel" data-presets="env,react" src="injury-guide.jsx?v=1"></script>
-    <script type="text/babel" data-presets="env,react" src="interview.jsx?v=1"></script>
+    <script type="text/babel" data-presets="env,react" src="interview.jsx?v=2"></script>
     <script type="text/babel" data-presets="env,react" data-cache="false">
     const { useState, useEffect, useCallback, useMemo, useRef } = React;
 const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
@@ -2677,6 +2677,15 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
      } catch { sessionStorageSafe.removeItem('k_active_user'); return null; }
     };
     const normalizeLoginPhone = value => String(value || '').normalize('NFKC').replace(/[\s()-]/g, '').replace(/^(?:\+886|00886)(0?)(?=9)/, '0');
+    async function kitchenTicket(body) {
+     const token = await auth.currentUser.getIdToken();
+     const res = await fetch('/api/interview', {method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+     if (!res.ok) return false;
+     const {ticket} = await res.json();
+     if (!ticket) return false;
+     sessionStorageSafe.setItem('k_login_ticket',ticket);
+     return true;
+    }
     const AuthPage = ({ users, usersReady, usersError, retryConnection, setCurrentUser, setCurrentPage, setIsManager, setIsSuperAdmin, setCurrentBranch, globalBranches, triggerNotify, getPublicPath }) => {
      const [phone, setPhone] = useState(''); 
      const [name, setName] = useState(''); 
@@ -2696,7 +2705,7 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
       setSubmitting(true);
       try {
       if (mode === 'admin') {
-        if (adminPass.toLowerCase() === 'eatjoy07060112') { 
+        if (await kitchenTicket({action:'adminLogin',branch,password:adminPass})) {
          setIsSuperAdmin(true);
          setIsManager(true); 
          sessionStorageSafe.setItem('k_super_admin', 'true');
@@ -2740,6 +2749,10 @@ const ACTIVITY_QUESTION_BANK_VERSION = '2026-08-24-950';
          }
          if (existing.role !== normalizedExistingRole) {
            db.collection(getPublicPath('users')).doc(existing.phone).update({ role: normalizedExistingRole }).catch(() => {});
+         }
+         sessionStorageSafe.removeItem('k_login_ticket');
+         if (existing.status === 'approved' && !normalizedExistingRole.includes('計時')) {
+           await kitchenTicket({action:'login',phone:normalizedPhone,branch}).catch(()=>false);
          }
          setCurrentUser(existingForSession); sessionStorageSafe.setItem('k_active_user', JSON.stringify(existingForSession));
          if (existing.status === 'approved') { 
@@ -10885,6 +10898,7 @@ return (
      const [myOccupationalSafetyTraining, setMyOccupationalSafetyTraining] = useState({});
 
      const logout = () => {
+      sessionStorageSafe.removeItem('k_login_ticket');
       window.EatjoyAccountBridge?.stop();
       setCurrentUser(null); setIsManager(false); setIsSuperAdmin(false); setCurrentPage('auth'); 
       sessionStorageSafe.removeItem('k_active_user'); 
@@ -10904,6 +10918,7 @@ return (
         const allowed = account.branch.filter(b => globalBranches.includes(b));
         if (!allowed.length) throw new Error('廚務分店已不存在，請聯絡公司管理員');
         setIsSuperAdmin(false); sessionStorageSafe.removeItem('k_super_admin');
+        sessionStorageSafe.removeItem('k_login_ticket');
         setCurrentUser(existingForSession); sessionStorageSafe.setItem('k_active_user', JSON.stringify(existingForSession));
         setIsManager(isSupervisorRole(role));
         setCurrentBranch(previous => allowed.includes(previous) ? previous : allowed[0]);
@@ -11797,7 +11812,7 @@ return (
         case 'benefit-eval': return <ListDetailPage onBack={()=>setCurrentPage('onboarding')} title="考核標準" list={benefitsData?.evaluation} />;
         case 'benefit-wel': return <ListDetailPage onBack={()=>setCurrentPage('onboarding')} title="福利項目" list={benefitsData?.welfare} />;
         case 'ingredients': return <IngredientManagementPage onBack={()=>setCurrentPage('home')} goInterview={isSuperAdmin || /^(內場|外場|點心坊)正職人員$|^(內場|外場)主管$/.test(currentUser?.role) ? ()=>setCurrentPage('interview') : null} goSpecs={()=>setCurrentPage('ingredient-specs')} goWaste={()=>setCurrentPage('ingredient-waste')} goPeople={()=>setCurrentPage('people-management')} goPromotion={()=>setCurrentPage('promotion-path')} goDishCards={()=>setCurrentPage('dish-card-generator')} goStations={()=>setCurrentPage('station-board')} goInjury={()=>setCurrentPage('injury-guide')} canManage={canAccessBusinessManagement} />;
-        case 'interview': return <window.YearInterview key={JSON.stringify([currentBranch,currentUser?.phone,currentUser?.role,isSuperAdmin])} user={currentUser} admin={isSuperAdmin} users={users} branch={currentBranch} auth={auth} BackButton={BackButton} onBack={()=>setCurrentPage('ingredients')} />;
+        case 'interview': return <window.YearInterview key={JSON.stringify([currentBranch,currentUser?.phone,currentUser?.role,isSuperAdmin])} user={currentUser} admin={isSuperAdmin} users={users} branch={currentBranch} ticket={sessionStorageSafe.getItem('k_login_ticket')} bridge={window.EatjoyAccountBridge?.active ? sessionStorageSafe.getItem('eatjoy.littlebite.session.v1') : null} auth={auth} BackButton={BackButton} onBack={()=>setCurrentPage('ingredients')} />;
         case 'injury-guide': return <window.InjuryGuide onBack={()=>setCurrentPage('ingredients')} BackButton={BackButton} />;
         case 'station-board': return canAccessBusinessManagement ? <window.StationAssignmentBoard key={currentBranch} currentBranch={currentBranch} currentUser={currentUser} db={db} getPublicPath={getPublicPath} onBack={()=>setCurrentPage('ingredients')} triggerNotify={triggerNotify} Icon={Icon} BackButton={BackButton} /> : <BackButton title="返回經營管理" onClick={()=>setCurrentPage('ingredients')} />;
         case 'ingredient-specs': return <IngredientSpecsPage onBack={()=>setCurrentPage('ingredients')} items={ingredientData?.specs || []} />;
